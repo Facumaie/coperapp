@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COPER — Maqueta navegable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2430; --ink-soft:#3D4858; --muted:#7A8494;
+    --paper:#F2F3F6; --card:#FFFFFF; --line:#E2E5EA;
+    --accent:#E89B1C; --accent-soft:#FDF3E0;
+    --azul:#2563EB; --azul-soft:#EFF4FE;
+    --verde:#16A34A; --verde-soft:#ECFBF1;
+    --rojo:#DC2626; --rojo-soft:#FDEEEE;
+    --violeta:#7C3AED; --violeta-soft:#F4EFFE;
+    --teal:#0D9488; --teal-soft:#E9F8F6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:'Barlow',sans-serif; background:var(--paper); color:var(--ink); font-size:14px}
+  h1,h2,h3,.display{font-family:'Barlow Condensed',sans-serif; letter-spacing:.01em}
+  button{font-family:inherit; cursor:pointer}
+
+  .hazard{height:5px; background:repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--ink) 14px 28px)}
+
+  .topbar{background:var(--ink); color:#fff; display:flex; align-items:center; gap:24px; padding:0 22px; height:58px}
+  .logo{display:flex; align-items:baseline; gap:8px}
+  .logo b{font-family:'Barlow Condensed'; font-size:26px; font-weight:700; letter-spacing:.04em; color:#fff}
+  .logo b span{color:var(--accent)}
+  .logo small{font-size:11px; color:#9AA4B2; letter-spacing:.06em; text-transform:uppercase}
+  .empresa{margin-left:auto; text-align:right; line-height:1.25}
+  .empresa b{font-size:13px; display:block}
+  .empresa small{font-size:11px; color:#9AA4B2}
+  .empresa .rol{display:inline-block; background:var(--accent); color:var(--ink); font-weight:700; font-size:10px; padding:1px 7px; border-radius:3px; margin-left:6px; letter-spacing:.05em}
+
+  nav{background:var(--ink); display:flex; gap:4px; padding:0 18px}
+  nav button{background:none; border:none; color:#9AA4B2; font-size:14px; font-weight:600; padding:11px 16px; border-bottom:3px solid transparent}
+  nav button:hover{color:#fff}
+  nav button.on{color:#fff; border-color:var(--accent)}
+  nav button:focus-visible{outline:2px solid var(--accent); outline-offset:-2px}
+
+  main{max-width:1240px; margin:0 auto; padding:24px 22px 60px}
+  .page-title{font-size:30px; font-weight:700; text-transform:uppercase; letter-spacing:.02em}
+  .page-sub{color:var(--muted); margin-top:2px}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px}
+  .kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:20px 0}
+  .kpi{padding:16px 18px}
+  .kpi label{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600}
+  .kpi .val{font-family:'Barlow Condensed'; font-size:38px; font-weight:700; line-height:1.05; margin-top:4px}
+  .kpi .det{font-size:12px; color:var(--muted); margin-top:2px}
+  .kpi.warn .val{color:var(--rojo)}
+
+  .grid2{display:grid; grid-template-columns:1.4fr 1fr; gap:16px; align-items:start}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .card h3{font-size:17px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:14px 18px; border-bottom:1px solid var(--line)}
+  .card .body{padding:14px 18px}
+
+  .covrow{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line)}
+  .covrow:last-child{border:none}
+  .covrow .name{flex:0 0 240px; font-weight:600}
+  .covrow .name small{display:block; font-weight:400; color:var(--muted); font-size:11px}
+  .bar{flex:1; height:10px; background:var(--paper); border-radius:5px; overflow:hidden}
+  .bar i{display:block; height:100%; border-radius:5px}
+  .covrow .pct{flex:0 0 64px; text-align:right; font-weight:700; font-family:'Barlow Condensed'; font-size:17px}
+
+  .alert-item{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px dashed var(--line)}
+  .alert-item:last-child{border:none}
+  .dot{width:9px; height:9px; border-radius:50%; flex:none}
+  .alert-item b{font-weight:600}
+  .alert-item small{color:var(--muted); display:block}
+
+  .tag{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border-radius:3px}
+  .t-fijo{background:var(--azul-soft); color:var(--azul)}
+  .t-eventual{background:var(--accent-soft); color:#B26F00}
+  .t-refuerzo{background:var(--teal-soft); color:var(--teal)}
+  .t-borrador{background:var(--accent-soft); color:#B26F00}
+  .t-publicada{background:var(--verde-soft); color:var(--verde)}
+  .t-activo{background:var(--verde-soft); color:var(--verde)}
+  .t-licencia{background:var(--violeta-soft); color:var(--violeta)}
+  .t-baja{background:#EEF0F3; color:var(--muted)}
+
+  .btn{border:1px solid var(--line); background:var(--card); color:var(--ink); font-weight:600; font-size:13px; padding:8px 14px; border-radius:7px}
+  .btn:hover{border-color:var(--ink-soft)}
+  .btn.pri{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .btn.pri:hover{background:#2A3546}
+  .btn.amb{background:var(--accent); border-color:var(--accent); color:var(--ink)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  /* ── Jornada ── */
+  .jhead{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:18px 0 14px}
+  .datenav{display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:7px; background:var(--card); overflow:hidden}
+  .datenav button{border:none; background:none; padding:8px 12px; font-size:15px}
+  .datenav button:hover{background:var(--paper)}
+  .datenav .d{padding:8px 14px; font-weight:700; font-family:'Barlow Condensed'; font-size:17px; text-transform:capitalize; border-left:1px solid var(--line); border-right:1px solid var(--line); min-width:200px; text-align:center}
+  .jspace{flex:1}
+
+  .board{display:flex; gap:14px; align-items:flex-start}
+  @media(max-width:1000px){.board{flex-direction:column}.rail{width:100%!important}}
+  .rail{width:230px; flex:none; position:sticky; top:14px}
+  .rail .body{padding:10px; min-height:120px}
+  .rail.over .body{background:var(--accent-soft)}
+  .cols{flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px}
+  .objcol{overflow:hidden}
+  .objcol .ohead{padding:12px 14px 10px; border-bottom:1px solid var(--line)}
+  .objcol .ohead .nm{font-family:'Barlow Condensed'; font-size:18px; font-weight:700; line-height:1.1}
+  .objcol .ohead small{color:var(--muted); font-size:11px}
+  .ostripe{height:4px}
+  .puesto{margin:10px; border:1.5px dashed var(--line); border-radius:8px; padding:8px 10px; min-height:58px}
+  .puesto.over{border-color:var(--accent); background:var(--accent-soft)}
+  .puesto .ph{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px}
+  .puesto .empty{color:#B9C0CB; font-size:12px; font-style:italic; padding:4px 0}
+
+  .chip{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--azul); border-radius:7px; padding:7px 9px; display:flex; align-items:center; gap:8px; cursor:grab; box-shadow:0 1px 2px rgba(27,36,48,.06)}
+  .chip:active{cursor:grabbing}
+  .chip.confirmado{border-left-color:var(--verde)}
+  .chip.ausente{border-left-color:var(--rojo); opacity:.8}
+  .chip .nm{font-weight:600; font-size:13px; line-height:1.15}
+  .chip .nm small{display:block; font-weight:400; color:var(--muted); font-size:11px}
+  .chip .st{margin-left:auto; border:none; font-size:9px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:3px 6px; border-radius:3px; flex:none}
+  .st.asignado{background:var(--azul-soft); color:var(--azul)}
+  .st.confirmado{background:var(--verde-soft); color:var(--verde)}
+  .st.ausente{background:var(--rojo-soft); color:var(--rojo)}
+  .rail .chip{margin-bottom:8px; border-left-color:var(--accent)}
+  .locknote{font-size:12px; color:var(--muted); font-style:italic}
+
+  /* ── Tablas ── */
+  table{width:100%; border-collapse:collapse}
+  th{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); text-align:left; padding:10px 14px; border-bottom:2px solid var(--line); font-weight:700}
+  td{padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:middle}
+  tr.click:hover{background:var(--azul-soft); cursor:pointer}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:700; background:var(--paper); border-top:2px solid var(--ink)}
+
+  .toolrow{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:18px 0 14px}
+  select,input[type=text]{font-family:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--ink)}
+
+  /* ── Ficha modal ── */
+  .ovl{position:fixed; inset:0; background:rgba(27,36,48,.55); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50}
+  .modal{background:var(--card); border-radius:12px; width:680px; max-width:100%; max-height:90vh; overflow:auto}
+  .fhead{background:var(--ink); color:#fff; padding:20px 22px; display:flex; gap:16px; align-items:center; border-radius:12px 12px 0 0}
+  .avatar{width:54px; height:54px; border-radius:50%; background:var(--accent); color:var(--ink); display:flex; align-items:center; justify-content:center; font-family:'Barlow Condensed'; font-size:22px; font-weight:700; flex:none}
+  .fhead h2{font-size:24px; line-height:1.1}
+  .fhead small{color:#9AA4B2}
+  .fhead .x{margin-left:auto; background:none; border:none; color:#9AA4B2; font-size:22px}
+  .fhead .x:hover{color:#fff}
+  .fgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; padding:16px 22px}
+  .fgrid label{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; display:block}
+  .fgrid b{font-size:14px; font-weight:600}
+  .fstats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:0 22px 16px}
+  .fstat{background:var(--paper); border-radius:8px; padding:10px 12px; text-align:center}
+  .fstat .v{font-family:'Barlow Condensed'; font-size:26px; font-weight:700}
+  .fstat label{font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:600}
+  .cred{margin:0 22px 16px; border-radius:8px; padding:10px 14px; font-weight:600; font-size:13px}
+  .cred.ok{background:var(--verde-soft); color:var(--verde)}
+  .cred.soon{background:var(--accent-soft); color:#B26F00}
+  .cred.exp{background:var(--rojo-soft); color:var(--rojo)}
+  .modal h4{font-size:14px; text-transform:uppercase; letter-spacing:.05em; padding:0 22px 8px; color:var(--ink-soft)}
+  .modal table{font-size:13px}
+  .modal th{padding-left:22px}
+  .modal td{padding-left:22px}
+
+  .maqueta-note{position:fixed; bottom:14px; right:14px; background:var(--ink); color:#fff; font-size:11px; padding:6px 12px; border-radius:6px; opacity:.85; letter-spacing:.04em}
+  .maqueta-note span{color:var(--accent); font-weight:700}
+
+  /* ── Objetivos ── */
+  .objgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; margin-top:16px}
+  .ocard .ohd{display:flex; align-items:flex-start; gap:10px; padding:14px 16px 10px; border-bottom:1px solid var(--line)}
+  .ocard .ohd .nm{font-family:'Barlow Condensed'; font-size:20px; font-weight:700; line-height:1.1}
+  .ocard .ohd small{color:var(--muted); display:block; margin-top:2px}
+  .ocard .del{margin-left:auto; background:none; border:none; color:#B9C0CB; font-size:16px; flex:none}
+  .ocard .del:hover{color:var(--rojo)}
+  .prow{display:flex; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px dashed var(--line); font-size:13px}
+  .prow .pn{font-weight:600; flex:1}
+  .prow .hr{font-variant-numeric:tabular-nums; color:var(--ink-soft); background:var(--paper); padding:2px 8px; border-radius:4px; font-weight:600; font-size:12px}
+  .prow .del{background:none; border:none; color:#B9C0CB; font-size:14px}
+  .prow .del:hover{color:var(--rojo)}
+  .padd{display:flex; gap:6px; padding:10px 16px 14px; align-items:center}
+  .padd input[type=text]{flex:1; min-width:0; padding:6px 8px; font-size:12px}
+  .padd input[type=time]{font-family:inherit; font-size:12px; padding:5px 6px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink)}
+  .padd .btn{padding:6px 10px; font-size:12px}
+  .oform{padding:16px 18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; align-items:end}
+  .oform label{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; display:block; margin-bottom:4px}
+  .oform input,.oform select{width:100%}
+  .swatches{display:flex; gap:6px}
+  .sw{width:26px; height:26px; border-radius:6px; border:2px solid transparent; cursor:pointer}
+  .sw.on{border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useMemo, useCallback} = React;
+
+/* ════════ DATOS DE EJEMPLO ════════ */
+const HOY = '2026-06-11';
+
+const VIGILADORES = [
+  {id:'v01', legajo:1001, apellido:'ACOSTA',    nombre:'Marcelo',  dni:'28.456.123', telefono:'11-5523-8841', credencialVto:'2027-02-15', estado:'activo'},
+  {id:'v02', legajo:1002, apellido:'BENITEZ',   nombre:'Lucas',    dni:'33.218.904', telefono:'11-6018-2230', credencialVto:'2026-06-25', estado:'activo'},
+  {id:'v03', legajo:1003, apellido:'CARRIZO',   nombre:'Daniela',  dni:'30.876.541', telefono:'11-3344-9087', credencialVto:'2026-11-30', estado:'activo'},
+  {id:'v04', legajo:1004, apellido:'DOMINGUEZ', nombre:'Ariel',    dni:'27.654.320', telefono:'11-4456-1123', credencialVto:'2026-05-31', estado:'activo'},
+  {id:'v05', legajo:1005, apellido:'ESPINOSA',  nombre:'Rocío',    dni:'35.102.778', telefono:'11-2890-5566', credencialVto:'2027-01-10', estado:'activo'},
+  {id:'v06', legajo:1006, apellido:'FUNES',     nombre:'Gastón',   dni:'31.990.234', telefono:'11-7012-3398', credencialVto:'2026-09-18', estado:'activo'},
+  {id:'v07', legajo:1007, apellido:'GIMENEZ',   nombre:'Walter',   dni:'25.443.876', telefono:'11-5567-7741', credencialVto:'2026-07-05', estado:'activo'},
+  {id:'v08', legajo:1008, apellido:'HERRERA',   nombre:'Paula',    dni:'34.220.115', telefono:'11-6190-0034', credencialVto:'2027-03-22', estado:'activo'},
+  {id:'v09', legajo:1009, apellido:'IBARRA',    nombre:'Cristian', dni:'29.778.660', telefono:'11-3902-8812', credencialVto:'2026-12-01', estado:'activo'},
+  {id:'v10', legajo:1010, apellido:'JUAREZ',    nombre:'Sergio',   dni:'26.310.554', telefono:'11-4488-2109', credencialVto:'2026-10-14', estado:'activo'},
+  {id:'v11', legajo:1011, apellido:'LEDESMA',   nombre:'Brenda',   dni:'36.871.092', telefono:'11-2765-4430', credencialVto:'2027-04-08', estado:'activo'},
+  {id:'v12', legajo:1012, apellido:'MOLINA',    nombre:'Federico', dni:'32.665.901', telefono:'11-5034-6677', credencialVto:'2026-08-20', estado:'activo'},
+  {id:'v13', legajo:1013, apellido:'NUÑEZ',     nombre:'Hernán',   dni:'30.114.327', telefono:'11-6823-9905', credencialVto:'2026-12-19', estado:'licencia'},
+  {id:'v14', legajo:1014, apellido:'OJEDA',     nombre:'Matías',   dni:'28.990.413', telefono:'11-3310-7752', credencialVto:'2026-04-02', estado:'baja'},
+];
+
+const OBJETIVOS = [
+  {id:'o1', nombre:'Edificio Libertador 4500', cliente:'Consorcio Libertador', direccion:'Av. del Libertador 4500, CABA', tipo:'fijo', color:'#2563EB',
+   puestos:[{id:'p11',nombre:'Acceso principal',horario:'06–18'},{id:'p12',nombre:'Cochera',horario:'06–18'},{id:'p13',nombre:'Nocturno',horario:'18–06'}]},
+  {id:'o2', nombre:'Hipermercado Oeste', cliente:'Retail Oeste S.A.', direccion:'Av. Rivadavia 11200, CABA', tipo:'fijo', color:'#0D9488',
+   puestos:[{id:'p21',nombre:'Ingreso público',horario:'08–20'},{id:'p22',nombre:'Depósito',horario:'08–20'},{id:'p23',nombre:'CCTV',horario:'08–20'}]},
+  {id:'o3', nombre:'Recital — Club GEBA', cliente:'Producciones del Plata', direccion:'Av. Dorrego 5800, CABA', tipo:'eventual', color:'#E89B1C',
+   puestos:[{id:'p31',nombre:'Acceso campo',horario:'16–01'},{id:'p32',nombre:'Backstage',horario:'16–01'}]},
+  {id:'o4', nombre:'Country Las Lomas', cliente:'Asoc. Las Lomas', direccion:'Ruta 58 km 12, Canning', tipo:'refuerzo', color:'#7C3AED',
+   puestos:[{id:'p41',nombre:'Garita norte',horario:'07–19'},{id:'p42',nombre:'Rondín vehicular',horario:'19–07'}]},
+];
+
+/* RNG con semilla para que el historial sea estable entre recargas */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* Genera historial: 2026-05-01 → 2026-06-10 (la jornada de HOY se arma aparte, en borrador) */
+function generarHistorial(){
+  const rng = mulberry32(20260611);
+  const activos = VIGILADORES.filter(v=>v.estado==='activo');
+  const jornadas = {};
+  const d0 = new Date('2026-05-01T12:00:00');
+  const d1 = new Date('2026-06-10T12:00:00');
+  let rot = 0;
+  for(let d=new Date(d0); d<=d1; d.setDate(d.getDate()+1)){
+    const fecha = d.toISOString().slice(0,10);
+    const finde = d.getDay()===0 || d.getDay()===6;
+    const asignaciones = [];
+    let pool = activos.slice();
+    // rotación simple de personal
+    rot = (rot+3) % pool.length;
+    pool = pool.slice(rot).concat(pool.slice(0,rot));
+    let pi = 0;
+    OBJETIVOS.forEach(o=>{
+      if(o.tipo==='eventual' && !finde) return;        // el recital solo hay los findes
+      if(o.tipo==='refuerzo' && rng()<0.3) return;     // el refuerzo no se cubre siempre
+      o.puestos.forEach(p=>{
+        if(pi>=pool.length) return;
+        const v = pool[pi++];
+        const r = rng();
+        asignaciones.push({
+          id:'a'+fecha.replace(/-/g,'')+p.id,
+          vigiladorId:v.id, objetivoId:o.id, puestoId:p.id,
+          estado: r<0.06 ? 'ausente' : 'confirmado'
+        });
+      });
+    });
+    jornadas[fecha] = {fecha, estado:'publicada', asignaciones};
+  }
+  // Jornada de HOY: borrador, parcialmente cargada (para probar el drag & drop)
+  jornadas[HOY] = {fecha:HOY, estado:'borrador', asignaciones:[
+    {id:'aH1', vigiladorId:'v01', objetivoId:'o1', puestoId:'p11', estado:'confirmado'},
+    {id:'aH2', vigiladorId:'v03', objetivoId:'o1', puestoId:'p12', estado:'asignado'},
+    {id:'aH3', vigiladorId:'v06', objetivoId:'o2', puestoId:'p21', estado:'confirmado'},
+    {id:'aH4', vigiladorId:'v08', objetivoId:'o2', puestoId:'p22', estado:'asignado'},
+    {id:'aH5', vigiladorId:'v10', objetivoId:'o4', puestoId:'p41', estado:'asignado'},
+  ]};
+  return jornadas;
+}
+
+/* ════════ HELPERS ════════ */
+const vMap = Object.fromEntries(VIGILADORES.map(v=>[v.id,v]));
+let oMap = {}, pMap = {};
+function syncMaps(objetivos){
+  oMap = Object.fromEntries(objetivos.map(o=>[o.id,o]));
+  pMap = {}; objetivos.forEach(o=>o.puestos.forEach(p=>pMap[p.id]={...p, objetivoId:o.id}));
+}
+syncMaps(OBJETIVOS);
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fmtFecha = f => {const d=new Date(f+'T12:00:00');const dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];return `${dias[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
+const addDays = (f,n) => {const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const diasHasta = f => Math.round((new Date(f+'T12:00:00') - new Date(HOY+'T12:00:00'))/86400000);
+const credEstado = v => {const d=diasHasta(v.credencialVto); return d<0?'exp':(d<=30?'soon':'ok')};
+const inic = v => v.nombre[0]+v.apellido[0];
+
+/* ════════ COMPONENTES ════════ */
+
+function Estado({estado}){ return <span className={"st "+estado}>{estado}</span> }
+
+function Chip({asig, onCycle, draggable, onDragStart}){
+  const v = vMap[asig.vigiladorId];
+  return (
+    <div className={"chip "+asig.estado} draggable={draggable}
+         onDragStart={e=>onDragStart(e, asig)}>
+      <div className="nm">{v.apellido}, {v.nombre}<small>Leg. {v.legajo}</small></div>
+      <button className={"st "+asig.estado} title="Cambiar estado"
+              onClick={()=>onCycle(asig.id)} disabled={!onCycle}>{asig.estado}</button>
+    </div>
+  );
+}
+
+/* ──────── DASHBOARD ──────── */
+function Dashboard({jornadas, objetivos, irA}){
+  const j = jornadas[HOY];
+  const activos = VIGILADORES.filter(v=>v.estado==='activo');
+  const totalPuestosHoy = objetivos.reduce((s,o)=>s+o.puestos.length,0);
+  const cubiertos = j.asignaciones.filter(a=>a.estado!=='ausente').length;
+  const credAlertas = VIGILADORES.filter(v=>v.estado!=='baja' && credEstado(v)!=='ok')
+    .sort((a,b)=>a.credencialVto.localeCompare(b.credencialVto));
+
+  const cobertura = objetivos.map(o=>{
+    const cub = j.asignaciones.filter(a=>a.objetivoId===o.id && a.estado!=='ausente').length;
+    return {o, cub, tot:o.puestos.length, pct:Math.round(cub/o.puestos.length*100)};
+  });
+
+  return (
+    <div>
+      <h1 className="page-title">Dashboard</h1>
+      <div className="page-sub">{fmtFecha(HOY)} · Resumen operativo del día</div>
+
+      <div className="kpis">
+        <div className="card kpi"><label>Vigiladores activos</label><div className="val">{activos.length}</div>
+          <div className="det">{VIGILADORES.filter(v=>v.estado==='licencia').length} en licencia · {VIGILADORES.filter(v=>v.estado==='baja').length} baja</div></div>
+        <div className="card kpi"><label>Cobertura de hoy</label><div className="val">{cubiertos}<span style={{fontSize:22,color:'var(--muted)'}}>/{totalPuestosHoy}</span></div>
+          <div className="det">puestos cubiertos</div></div>
+        <div className="card kpi"><label>Objetivos</label><div className="val">{objetivos.length}</div>
+          <div className="det">{objetivos.filter(o=>o.tipo==='fijo').length} fijos · {objetivos.filter(o=>o.tipo!=='fijo').length} eventuales/refuerzo</div></div>
+        <div className={"card kpi"+(credAlertas.length?' warn':'')}><label>Credenciales a revisar</label><div className="val">{credAlertas.length}</div>
+          <div className="det">vencidas o por vencer (30 días)</div></div>
+      </div>
+
+      <div className="grid2">
+        <div className="card">
+          <h3>Cobertura por objetivo — hoy
+            <span className={"tag t-"+j.estado} style={{marginLeft:10}}>{j.estado}</span>
+          </h3>
+          <div className="body">
+            {cobertura.map(({o,cub,tot,pct})=>(
+              <div className="covrow" key={o.id}>
+                <div className="name">{o.nombre}<small>{o.cliente} · <span className={"tag t-"+o.tipo}>{o.tipo}</span></small></div>
+                <div className="bar"><i style={{width:pct+'%', background:o.color}}/></div>
+                <div className="pct">{cub}/{tot}</div>
+              </div>
+            ))}
+            <div style={{marginTop:14}}>
+              <button className="btn amb" onClick={()=>irA('jornada')}>Completar la jornada de hoy →</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <h3>Alertas de credencial</h3>
+          <div className="body">
+            {credAlertas.length===0 && <div className="alert-item">Sin vencimientos próximos.</div>}
+            {credAlertas.map(v=>{
+              const d = diasHasta(v.credencialVto);
+              return (
+                <div className="alert-item" key={v.id}>
+                  <span className="dot" style={{background:d<0?'var(--rojo)':'var(--accent)'}}/>
+                  <div><b>{v.apellido}, {v.nombre}</b>
+                    <small>{d<0?`Vencida hace ${-d} días`:`Vence en ${d} días`} ({v.credencialVto})</small></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ──────── JORNADA (drag & drop) ──────── */
+function Jornada({jornadas, setJornadas, objetivos, fecha, setFecha}){
+  const j = jornadas[fecha] || {fecha, estado:'borrador', asignaciones:[]};
+  const editable = j.estado==='borrador';
+  const [overZone, setOverZone] = useState(null);
+
+  const asignados = new Set(j.asignaciones.map(a=>a.vigiladorId));
+  const disponibles = VIGILADORES.filter(v=>v.estado==='activo' && !asignados.has(v.id));
+
+  const update = fn => setJornadas(prev=>({...prev, [fecha]: fn(prev[fecha]||{fecha,estado:'borrador',asignaciones:[]})}));
+
+  const onDragStartChip = (e, asig) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({vigiladorId:asig.vigiladorId, asigId:asig.id||null}));
+  };
+  const onDragStartDisp = (e, v) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({vigiladorId:v.id, asigId:null}));
+  };
+
+  const dropEnPuesto = (e, objetivoId, puestoId) => {
+    e.preventDefault(); setOverZone(null);
+    if(!editable) return;
+    let data; try{data = JSON.parse(e.dataTransfer.getData('text/plain'))}catch(err){return}
+    update(jj=>{
+      let asigs = jj.asignaciones.filter(a=>a.id!==data.asigId);   // saca el origen si venía de otro puesto
+      asigs = asigs.filter(a=>a.puestoId!==puestoId);              // si el puesto estaba ocupado, libera al anterior
+      asigs.push({id:'a'+Date.now(), vigiladorId:data.vigiladorId, objetivoId, puestoId, estado:'asignado'});
+      return {...jj, asignaciones:asigs};
+    });
+  };
+  const dropEnRail = e => {
+    e.preventDefault(); setOverZone(null);
+    if(!editable) return;
+    let data; try{data = JSON.parse(e.dataTransfer.getData('text/plain'))}catch(err){return}
+    if(data.asigId) update(jj=>({...jj, asignaciones:jj.asignaciones.filter(a=>a.id!==data.asigId)}));
+  };
+
+  const cycle = id => update(jj=>({...jj, asignaciones:jj.asignaciones.map(a=>{
+    if(a.id!==id) return a;
+    const next = {asignado:'confirmado', confirmado:'ausente', ausente:'asignado'}[a.estado];
+    return {...a, estado:next};
+  })}));
+
+  const duplicarAyer = () => {
+    const ayer = jornadas[addDays(fecha,-1)];
+    if(!ayer) return;
+    update(()=>({fecha, estado:'borrador',
+      asignaciones: ayer.asignaciones.map((a,i)=>({...a, id:'d'+Date.now()+i, estado:'asignado'}))}));
+  };
+
+  const togglePublicar = () => update(jj=>({...jj, estado: jj.estado==='borrador'?'publicada':'borrador'}));
+
+  const cubiertos = j.asignaciones.filter(a=>a.estado!=='ausente').length;
+  const totPuestos = objetivos.reduce((s,o)=>s+o.puestos.length,0);
+
+  return (
+    <div>
+      <h1 className="page-title">Jornada</h1>
+      <div className="page-sub">Arrastrá vigiladores desde la columna de disponibles hacia los puestos. Tocá el estado para cambiarlo.</div>
+
+      <div className="jhead">
+        <div className="datenav">
+          <button onClick={()=>setFecha(addDays(fecha,-1))} aria-label="Día anterior">‹</button>
+          <div className="d">{fmtFecha(fecha)}</div>
+          <button onClick={()=>setFecha(addDays(fecha,1))} aria-label="Día siguiente">›</button>
+        </div>
+        <span className={"tag t-"+j.estado}>{j.estado}</span>
+        <span style={{color:'var(--muted)',fontWeight:600}}>{cubiertos}/{totPuestos} puestos</span>
+        <div className="jspace"/>
+        {editable && j.asignaciones.length===0 && jornadas[addDays(fecha,-1)] &&
+          <button className="btn" onClick={duplicarAyer}>Duplicar día anterior</button>}
+        <button className={"btn "+(editable?'pri':'')} onClick={togglePublicar}>
+          {editable ? 'Publicar jornada' : 'Reabrir como borrador'}
+        </button>
+      </div>
+
+      <div className="board">
+        <div className={"card rail"+(overZone==='rail'?' over':'')}
+             onDragOver={e=>{e.preventDefault(); setOverZone('rail')}}
+             onDragLeave={()=>setOverZone(null)}
+             onDrop={dropEnRail}>
+          <h3>Disponibles ({disponibles.length})</h3>
+          <div className="body">
+            {!editable && <div className="locknote">Jornada publicada: reabrila para editar.</div>}
+            {editable && disponibles.map(v=>(
+              <div className="chip" key={v.id} draggable onDragStart={e=>onDragStartDisp(e,v)}>
+                <div className="nm">{v.apellido}, {v.nombre}<small>Leg. {v.legajo}</small></div>
+              </div>
+            ))}
+            {editable && disponibles.length===0 && <div className="puesto"><div className="empty">Todos asignados.</div></div>}
+          </div>
+        </div>
+
+        <div className="cols">
+          {objetivos.map(o=>(
+            <div className="card objcol" key={o.id}>
+              <div className="ostripe" style={{background:o.color}}/>
+              <div className="ohead">
+                <div className="nm">{o.nombre}</div>
+                <small>{o.cliente} · </small><span className={"tag t-"+o.tipo}>{o.tipo}</span>
+              </div>
+              {o.puestos.map(p=>{
+                const asig = j.asignaciones.find(a=>a.puestoId===p.id);
+                return (
+                  <div key={p.id}
+                       className={"puesto"+(overZone===p.id?' over':'')}
+                       onDragOver={e=>{if(editable){e.preventDefault(); setOverZone(p.id)}}}
+                       onDragLeave={()=>setOverZone(null)}
+                       onDrop={e=>dropEnPuesto(e, o.id, p.id)}>
+                    <div className="ph"><span>{p.nombre}</span><span>{p.horario} hs</span></div>
+                    {asig
+                      ? <Chip asig={asig} onCycle={editable?cycle:null} draggable={editable} onDragStart={onDragStartChip}/>
+                      : <div className="empty">{editable?'Soltá un vigilador acá':'Sin cubrir'}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ──────── VIGILADORES + FICHA ──────── */
+function statsDelMes(jornadas, vigiladorId, anioMes){
+  let jor=0, pres=0, aus=0; const porObjetivo={}; const ultimas=[];
+  Object.values(jornadas).filter(j=>j.fecha.startsWith(anioMes) && j.estado==='publicada')
+    .sort((a,b)=>b.fecha.localeCompare(a.fecha))
+    .forEach(j=>{
+      j.asignaciones.filter(a=>a.vigiladorId===vigiladorId).forEach(a=>{
+        jor++;
+        if(a.estado==='ausente') aus++; else pres++;
+        porObjetivo[a.objetivoId]=(porObjetivo[a.objetivoId]||0)+1;
+        ultimas.push({fecha:j.fecha, ...a});
+      });
+    });
+  const objPrincipal = Object.entries(porObjetivo).sort((a,b)=>b[1]-a[1])[0];
+  return {jor, pres, aus, horas:pres*12, objPrincipal: objPrincipal&&oMap[objPrincipal[0]]?oMap[objPrincipal[0]].nombre:'—', ultimas};
+}
+
+function Ficha({v, jornadas, onClose}){
+  const s = statsDelMes(jornadas, v.id, '2026-06');
+  const sM = statsDelMes(jornadas, v.id, '2026-05');
+  const ce = credEstado(v);
+  const d = diasHasta(v.credencialVto);
+  return (
+    <div className="ovl" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="fhead">
+          <div className="avatar">{inic(v)}</div>
+          <div>
+            <h2>{v.apellido}, {v.nombre}</h2>
+            <small>Legajo {v.legajo} · </small><span className={"tag t-"+v.estado}>{v.estado}</span>
+          </div>
+          <button className="x" onClick={onClose} aria-label="Cerrar">×</button>
+        </div>
+
+        <div className="fgrid">
+          <div><label>DNI</label><b>{v.dni}</b></div>
+          <div><label>Teléfono</label><b>{v.telefono}</b></div>
+          <div><label>Vto. credencial</label><b>{v.credencialVto}</b></div>
+          <div><label>Objetivo más frecuente</label><b>{s.objPrincipal}</b></div>
+        </div>
+
+        <div className={"cred "+ce}>
+          {ce==='exp' && `⚠ Credencial vencida hace ${-d} días — no puede prestar servicio.`}
+          {ce==='soon' && `Credencial por vencer: quedan ${d} días para renovarla.`}
+          {ce==='ok' && `Credencial vigente.`}
+        </div>
+
+        <h4>Junio 2026</h4>
+        <div className="fstats">
+          <div className="fstat"><div className="v">{s.jor}</div><label>Jornadas</label></div>
+          <div className="fstat"><div className="v">{s.pres}</div><label>Presentes</label></div>
+          <div className="fstat"><div className="v" style={{color:s.aus?'var(--rojo)':'inherit'}}>{s.aus}</div><label>Ausencias</label></div>
+          <div className="fstat"><div className="v">{s.horas}</div><label>Horas</label></div>
+        </div>
+        <div style={{padding:'0 22px 14px', fontSize:12, color:'var(--muted)'}}>
+          Mayo 2026: {sM.jor} jornadas · {sM.aus} ausencias · {sM.horas} hs
+        </div>
+
+        <h4>Últimas asignaciones</h4>
+        <table>
+          <thead><tr><th>Fecha</th><th>Objetivo</th><th>Puesto</th><th>Estado</th></tr></thead>
+          <tbody>
+            {s.ultimas.slice(0,8).map(a=>(
+              <tr key={a.id}>
+                <td>{a.fecha}</td>
+                <td>{(oMap[a.objetivoId]||{nombre:'—'}).nombre}</td>
+                <td>{(pMap[a.puestoId]||{nombre:'—'}).nombre}</td>
+                <td><Estado estado={a.estado}/></td>
+              </tr>
+            ))}
+            {s.ultimas.length===0 && <tr><td colSpan={4} style={{color:'var(--muted)'}}>Sin asignaciones este mes.</td></tr>}
+          </tbody>
+        </table>
+        <div style={{height:18}}/>
+      </div>
+    </div>
+  );
+}
+
+function Vigiladores({jornadas}){
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(null);
+  const lista = VIGILADORES.filter(v=>{
+    if(!q) return true;
+    const s = q.toLowerCase();
+    return v.apellido.toLowerCase().includes(s) || v.nombre.toLowerCase().includes(s) || String(v.legajo).includes(s);
+  });
+  return (
+    <div>
+      <h1 className="page-title">Vigiladores</h1>
+      <div className="page-sub">Tocá una fila para abrir la ficha completa.</div>
+      <div className="toolrow">
+        <input type="text" placeholder="Buscar por apellido, nombre o legajo…" value={q}
+               onChange={e=>setQ(e.target.value)} style={{width:300}}/>
+        <span style={{color:'var(--muted)'}}>{lista.length} de {VIGILADORES.length}</span>
+      </div>
+      <div className="card" style={{overflow:'hidden'}}>
+        <table>
+          <thead><tr>
+            <th>Legajo</th><th>Apellido y nombre</th><th>DNI</th><th>Teléfono</th><th>Vto. credencial</th><th>Estado</th>
+          </tr></thead>
+          <tbody>
+            {lista.map(v=>{
+              const ce = credEstado(v);
+              return (
+                <tr key={v.id} className="click" onClick={()=>setSel(v)}>
+                  <td>{v.legajo}</td>
+                  <td><b>{v.apellido}</b>, {v.nombre}</td>
+                  <td>{v.dni}</td>
+                  <td>{v.telefono}</td>
+                  <td>{v.credencialVto}{' '}
+                    {ce==='exp' && <span className="tag" style={{background:'var(--rojo-soft)',color:'var(--rojo)'}}>vencida</span>}
+                    {ce==='soon' && <span className="tag t-borrador">por vencer</span>}
+                  </td>
+                  <td><span className={"tag t-"+v.estado}>{v.estado}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {sel && <Ficha v={sel} jornadas={jornadas} onClose={()=>setSel(null)}/>}
+    </div>
+  );
+}
+
+/* ──────── REPORTE MENSUAL ──────── */
+function Reporte({jornadas}){
+  const [mes, setMes] = useState('2026-05');
+  const filas = useMemo(()=>VIGILADORES
+    .filter(v=>v.estado!=='baja')
+    .map(v=>({v, ...statsDelMes(jornadas, v.id, mes)}))
+    .filter(f=>f.jor>0 || f.v.estado==='activo')
+    .sort((a,b)=>a.v.apellido.localeCompare(b.v.apellido)), [jornadas, mes]);
+
+  const tot = filas.reduce((t,f)=>({jor:t.jor+f.jor, pres:t.pres+f.pres, aus:t.aus+f.aus, horas:t.horas+f.horas}), {jor:0,pres:0,aus:0,horas:0});
+  const nomMes = MESES[parseInt(mes.slice(5,7),10)-1].toUpperCase()+' '+mes.slice(0,4);
+
+  const exportar = () => {
+    const aoa = [
+      ['REPORTE MENSUAL DE SERVICIOS — '+nomMes],
+      ['Vigilancia del Sur S.R.L.'],
+      [],
+      ['LEGAJO','APELLIDO','NOMBRE','DNI','JORNADAS','PRESENTES','AUSENTES','HORAS','OBJETIVO PRINCIPAL'],
+      ...filas.map(f=>[f.v.legajo, f.v.apellido, f.v.nombre, f.v.dni, f.jor, f.pres, f.aus, f.horas, f.objPrincipal]),
+      ['', '', '', 'TOTAL', tot.jor, tot.pres, tot.aus, tot.horas, '']
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:8},{wch:14},{wch:12},{wch:12},{wch:10},{wch:10},{wch:10},{wch:8},{wch:28}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
+    XLSX.writeFile(wb, `COPER_Reporte_${mes}.xlsx`);
+  };
+
+  return (
+    <div>
+      <h1 className="page-title">Reporte mensual</h1>
+      <div className="page-sub">Jornadas, presentismo y horas por vigilador, calculado sobre las jornadas publicadas.</div>
+      <div className="toolrow">
+        <select value={mes} onChange={e=>setMes(e.target.value)}>
+          <option value="2026-05">Mayo 2026</option>
+          <option value="2026-06">Junio 2026 (parcial)</option>
+        </select>
+        <div className="jspace"/>
+        <button className="btn pri" onClick={exportar}>Exportar a Excel</button>
+      </div>
+      <div className="card" style={{overflow:'hidden'}}>
+        <table>
+          <thead><tr>
+            <th>Legajo</th><th>Vigilador</th>
+            <th className="num">Jornadas</th><th className="num">Presentes</th>
+            <th className="num">Ausentes</th><th className="num">Presentismo</th>
+            <th className="num">Horas</th><th>Objetivo principal</th>
+          </tr></thead>
+          <tbody>
+            {filas.map(f=>(
+              <tr key={f.v.id}>
+                <td>{f.v.legajo}</td>
+                <td><b>{f.v.apellido}</b>, {f.v.nombre} {f.v.estado==='licencia' && <span className="tag t-licencia">licencia</span>}</td>
+                <td className="num">{f.jor}</td>
+                <td className="num">{f.pres}</td>
+                <td className="num" style={{color:f.aus?'var(--rojo)':'inherit', fontWeight:f.aus?700:400}}>{f.aus}</td>
+                <td className="num">{f.jor? Math.round(f.pres/f.jor*100)+'%' : '—'}</td>
+                <td className="num">{f.horas}</td>
+                <td>{f.objPrincipal}</td>
+              </tr>
+            ))}
+            <tr className="total">
+              <td/><td>TOTAL</td>
+              <td className="num">{tot.jor}</td><td className="num">{tot.pres}</td>
+              <td className="num">{tot.aus}</td>
+              <td className="num">{tot.jor? Math.round(tot.pres/tot.jor*100)+'%':'—'}</td>
+              <td className="num">{tot.horas}</td><td/>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ──────── OBJETIVOS ──────── */
+const COLORES = ['#2563EB','#0D9488','#E89B1C','#7C3AED','#DC2626','#0891B2'];
+
+function PuestoAdd({onAdd}){
+  const [nom, setNom] = useState('');
+  const [h1, setH1] = useState('06:00');
+  const [h2, setH2] = useState('18:00');
+  const agregar = () => {
+    if(!nom.trim()) return;
+    onAdd(nom.trim(), h1.slice(0,2)+'–'+h2.slice(0,2));
+    setNom('');
+  };
+  return (
+    <div className="padd">
+      <input type="text" placeholder="Nuevo puesto…" value={nom} onChange={e=>setNom(e.target.value)}
+             onKeyDown={e=>{if(e.key==='Enter')agregar()}}/>
+      <input type="time" value={h1} onChange={e=>setH1(e.target.value)} aria-label="Hora inicio"/>
+      <input type="time" value={h2} onChange={e=>setH2(e.target.value)} aria-label="Hora fin"/>
+      <button className="btn" onClick={agregar}>+ Puesto</button>
+    </div>
+  );
+}
+
+function Objetivos({objetivos, setObjetivos}){
+  const [nombre, setNombre] = useState('');
+  const [cliente, setCliente] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [tipo, setTipo] = useState('fijo');
+  const [color, setColor] = useState(COLORES[0]);
+
+  const crear = () => {
+    if(!nombre.trim()) return;
+    setObjetivos(prev=>[...prev, {
+      id:'o'+Date.now(), nombre:nombre.trim(), cliente:cliente.trim(), direccion:direccion.trim(),
+      tipo, color, puestos:[]
+    }]);
+    setNombre(''); setCliente(''); setDireccion(''); setTipo('fijo');
+  };
+  const borrarObjetivo = id => {
+    if(!confirm('¿Eliminar este objetivo? Sus puestos dejarán de aparecer en la jornada.')) return;
+    setObjetivos(prev=>prev.filter(o=>o.id!==id));
+  };
+  const addPuesto = (oid, nom, horario) => setObjetivos(prev=>prev.map(o=>
+    o.id!==oid ? o : {...o, puestos:[...o.puestos, {id:'p'+Date.now(), nombre:nom, horario}]}));
+  const borrarPuesto = (oid, pid) => setObjetivos(prev=>prev.map(o=>
+    o.id!==oid ? o : {...o, puestos:o.puestos.filter(p=>p.id!==pid)}));
+
+  const totPuestos = objetivos.reduce((s,o)=>s+o.puestos.length,0);
+
+  return (
+    <div>
+      <h1 className="page-title">Objetivos</h1>
+      <div className="page-sub">{objetivos.length} objetivos · {totPuestos} puestos a cubrir. Los puestos con sus horarios aparecen en la pantalla Jornada para asignar al personal.</div>
+
+      <div className="card" style={{marginTop:16}}>
+        <h3>Nuevo objetivo</h3>
+        <div className="oform">
+          <div><label>Nombre</label>
+            <input type="text" placeholder="Ej.: Torre Catalinas" value={nombre} onChange={e=>setNombre(e.target.value)}/></div>
+          <div><label>Cliente</label>
+            <input type="text" placeholder="Razón social" value={cliente} onChange={e=>setCliente(e.target.value)}/></div>
+          <div><label>Dirección</label>
+            <input type="text" placeholder="Calle y altura" value={direccion} onChange={e=>setDireccion(e.target.value)}/></div>
+          <div><label>Tipo</label>
+            <select value={tipo} onChange={e=>setTipo(e.target.value)}>
+              <option value="fijo">Fijo</option>
+              <option value="eventual">Eventual</option>
+              <option value="refuerzo">Refuerzo</option>
+            </select></div>
+          <div><label>Color</label>
+            <div className="swatches">
+              {COLORES.map(c=>(
+                <button key={c} className={"sw"+(color===c?' on':'')} style={{background:c}}
+                        onClick={()=>setColor(c)} aria-label={'Color '+c}/>
+              ))}
+            </div></div>
+          <div><button className="btn pri" onClick={crear} disabled={!nombre.trim()}>Crear objetivo</button></div>
+        </div>
+      </div>
+
+      <div className="objgrid">
+        {objetivos.map(o=>(
+          <div className="card ocard" key={o.id}>
+            <div className="ostripe" style={{background:o.color}}/>
+            <div className="ohd">
+              <div>
+                <div className="nm">{o.nombre}</div>
+                <small>{o.cliente}{o.direccion?` · ${o.direccion}`:''}</small>
+                <span className={"tag t-"+o.tipo} style={{marginTop:6, display:'inline-block'}}>{o.tipo}</span>
+              </div>
+              <button className="del" onClick={()=>borrarObjetivo(o.id)} title="Eliminar objetivo">✕</button>
+            </div>
+            {o.puestos.map(p=>(
+              <div className="prow" key={p.id}>
+                <span className="pn">{p.nombre}</span>
+                <span className="hr">{p.horario} hs</span>
+                <button className="del" onClick={()=>borrarPuesto(o.id, p.id)} title="Quitar puesto">✕</button>
+              </div>
+            ))}
+            {o.puestos.length===0 && <div className="prow" style={{color:'var(--muted)',fontStyle:'italic'}}>Sin puestos: agregá el primero para poder asignar personal.</div>}
+            <PuestoAdd onAdd={(nom,hr)=>addPuesto(o.id, nom, hr)}/>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ──────── APP ──────── */
+function App(){
+  const [jornadas, setJornadas] = useState(generarHistorial);
+  const [objetivos, setObjetivos] = useState(OBJETIVOS);
+  const [screen, setScreen] = useState('dashboard');
+  const [fecha, setFecha] = useState(HOY);
+  syncMaps(objetivos);
+  const TABS = [
+    {id:'dashboard', label:'Dashboard'},
+    {id:'objetivos', label:'Objetivos'},
+    {id:'jornada', label:'Jornada'},
+    {id:'vigiladores', label:'Vigiladores'},
+    {id:'reporte', label:'Reporte mensual'},
+  ];
+  return (
+    <div>
+      <div className="topbar">
+        <div className="logo"><b>CO<span>PER</span></b><small>Control de personal</small></div>
+        <div className="empresa">
+          <b>Vigilancia del Sur S.R.L.<span className="rol">DUEÑO</span></b>
+          <small>facu@vigilanciadelsur.com.ar</small>
+        </div>
+      </div>
+      <nav>
+        {TABS.map(t=>(
+          <button key={t.id} className={screen===t.id?'on':''} onClick={()=>setScreen(t.id)}>{t.label}</button>
+        ))}
+      </nav>
+      <div className="hazard"/>
+      <main>
+        {screen==='dashboard'   && <Dashboard jornadas={jornadas} objetivos={objetivos} irA={setScreen}/>}
+        {screen==='objetivos'   && <Objetivos objetivos={objetivos} setObjetivos={setObjetivos}/>}
+        {screen==='jornada'     && <Jornada jornadas={jornadas} setJornadas={setJornadas} objetivos={objetivos} fecha={fecha} setFecha={setFecha}/>}
+        {screen==='vigiladores' && <Vigiladores jornadas={jornadas}/>}
+        {screen==='reporte'     && <Reporte jornadas={jornadas}/>}
+      </main>
+      <div className="maqueta-note"><span>MAQUETA</span> · datos de ejemplo · sin conexión</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
